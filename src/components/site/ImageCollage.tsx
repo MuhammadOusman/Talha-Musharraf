@@ -7,7 +7,7 @@ const ImageCollage: React.FC = () => {
       {/* Left image - slight down offset on desktop */}
       <div className="relative group md:translate-y-6">
         <img
-          src="/lovable-uploads/5bfd3db8-7b6c-468a-b0ed-64f027e143f3.png"
+          src="/placeholder.svg"
           alt="Talha — professional portrait"
           className="rounded-xl object-cover w-full h-72 md:h-80 hover-scale gold-ring shadow-elevated"
           loading="lazy"
@@ -24,7 +24,7 @@ const ImageCollage: React.FC = () => {
       {/* Center image - taller focal */}
       <div className="relative group">
         <img
-          src="/lovable-uploads/b0071557-1708-4e11-b984-69d4565781fb.png"
+          src="/placeholder.svg"
           alt="Talha — luxury real estate branding"
           className="rounded-xl object-cover w-full h-96 hover-scale shadow-glow gold-ring"
           loading="lazy"
@@ -41,7 +41,7 @@ const ImageCollage: React.FC = () => {
       {/* Right image - slight up offset on desktop */}
       <div className="relative group md:-translate-y-6">
         <img
-          src="/lovable-uploads/bbfbd456-87a2-4029-bdb2-cd661bca8c26.png"
+          src="/placeholder.svg"
           alt="Talha — client-focused results"
           className="rounded-xl object-cover w-full h-72 md:h-80 hover-scale gold-ring shadow-elevated"
           loading="lazy"
