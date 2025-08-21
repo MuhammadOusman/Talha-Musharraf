@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { Trash2, Edit, Plus } from "lucide-react";
+import { Loader } from "@/components/ui/Loader"; // Import Loader
 
 interface Property {
   id: string;
@@ -27,7 +28,8 @@ export const PropertyManager = () => {
   const [properties, setProperties] = useState<Property[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [editingProperty, setEditingProperty] = useState<Property | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(false); // For form submission
+  const [fetchingProperties, setFetchingProperties] = useState(true); // For data fetching
 
   const [formData, setFormData] = useState({
     title: "",
@@ -45,17 +47,22 @@ export const PropertyManager = () => {
   }, []);
 
   const fetchProperties = async () => {
+    setFetchingProperties(true); // Set fetching to true
     try {
       const { data, error } = await (supabase as any)
         .from('properties')
-        .select('*')
-        .order('created_at', { ascending: false });
+        .select('id, title, slug, price, type, location, description, image_url, featured, created_at')
+        .order('created_at', { ascending: false })
+        .limit(20);
 
       if (error) throw error;
       setProperties(data || []);
     } catch (error) {
       console.error('Error fetching properties:', error);
       toast.error('Failed to load properties');
+      setProperties([]); // Clear properties on error
+    } finally {
+      setFetchingProperties(false); // Set fetching to false
     }
   };
 
@@ -262,49 +269,57 @@ export const PropertyManager = () => {
         </Dialog>
       </div>
 
-      <div className="rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Title</TableHead>
-              <TableHead>Price</TableHead>
-              <TableHead>Type</TableHead>
-              <TableHead>Location</TableHead>
-              <TableHead>Featured</TableHead>
-              <TableHead>Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {properties.map((property) => (
-              <TableRow key={property.id}>
-                <TableCell className="font-medium">{property.title}</TableCell>
-                <TableCell>{property.price}</TableCell>
-                <TableCell>{property.type}</TableCell>
-                <TableCell>{property.location}</TableCell>
-                <TableCell>{property.featured ? '⭐ Yes' : 'No'}</TableCell>
-                <TableCell>
-                  <div className="flex items-center space-x-2">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => handleEdit(property)}
-                    >
-                      <Edit className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="destructive"
-                      onClick={() => handleDelete(property.id)}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </TableCell>
+      {fetchingProperties ? (
+        <div className="flex justify-center items-center h-64">
+          <Loader loading={true} size={25} />
+        </div>
+      ) : properties.length === 0 ? (
+        <p className="mt-8 text-center text-muted-foreground">No properties found.</p>
+      ) : (
+        <div className="rounded-md border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Title</TableHead>
+                <TableHead>Price</TableHead>
+                <TableHead>Type</TableHead>
+                <TableHead>Location</TableHead>
+                <TableHead>Featured</TableHead>
+                <TableHead>Actions</TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
+            </TableHeader>
+            <TableBody>
+              {properties.map((property) => (
+                <TableRow key={property.id}>
+                  <TableCell className="font-medium">{property.title}</TableCell>
+                  <TableCell>{property.price}</TableCell>
+                  <TableCell>{property.type}</TableCell>
+                  <TableCell>{property.location}</TableCell>
+                  <TableCell>{property.featured ? '⭐ Yes' : 'No'}</TableCell>
+                  <TableCell>
+                    <div className="flex items-center space-x-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleEdit(property)}
+                      >
+                        <Edit className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        onClick={() => handleDelete(property.id)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      )}
     </div>
   );
 };

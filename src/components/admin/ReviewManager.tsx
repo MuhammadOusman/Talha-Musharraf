@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { Trash2, Edit, Plus, Star } from "lucide-react";
+import { Loader } from "@/components/ui/Loader"; // Import Loader
 
 interface Review {
   id: string;
@@ -17,13 +18,15 @@ interface Review {
   rating: number;
   source: string;
   created_at: string;
+  updated_at?: string; // Add updated_at as optional
 }
 
 export const ReviewManager = () => {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [editingReview, setEditingReview] = useState<Review | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(false); // For form submission
+  const [fetchingReviews, setFetchingReviews] = useState(true); // For data fetching
 
   const [formData, setFormData] = useState({
     name: "",
@@ -37,6 +40,7 @@ export const ReviewManager = () => {
   }, []);
 
   const fetchReviews = async () => {
+    setFetchingReviews(true); // Set fetching to true
     try {
       const { data, error } = await (supabase as any)
         .from('reviews')
@@ -48,6 +52,9 @@ export const ReviewManager = () => {
     } catch (error) {
       console.error('Error fetching reviews:', error);
       toast.error('Failed to load reviews');
+      setReviews([]); // Clear reviews on error
+    } finally {
+      setFetchingReviews(false); // Set fetching to false
     }
   };
 
@@ -57,17 +64,38 @@ export const ReviewManager = () => {
 
     try {
       if (editingReview) {
-        const { error } = await (supabase as any)
+        const updatedReview = {
+          ...formData,
+          rating: Number(formData.rating),
+          updated_at: new Date().toISOString() // Re-add updated_at
+        };
+        console.log('Attempting to update review with ID:', editingReview.id, 'and payload:', updatedReview);
+        const { data, error } = await (supabase as any)
           .from('reviews')
-          .update(formData)
-          .eq('id', editingReview.id);
+          .update(updatedReview)
+          .eq('id', editingReview.id)
+          .select(); // Add .select() to get data back on update
 
-        if (error) throw error;
+        if (error) {
+          console.error('Supabase update error:', error);
+          toast.error('Failed to update review: ' + error.message);
+          setLoading(false);
+          return;
+        }
+
+        console.log('Supabase update data:', data);
+        if (!data || data.length === 0) {
+          console.warn('Supabase update affected 0 rows. Review might not exist or ID is incorrect.');
+          toast.error('Update failed: Review not found or no changes made.');
+          setLoading(false);
+          return;
+        }
+
         toast.success('Review updated successfully');
       } else {
         const { error } = await (supabase as any)
           .from('reviews')
-          .insert([formData]);
+          .insert([{ ...formData, rating: Number(formData.rating) }]);
 
         if (error) throw error;
         toast.success('Review created successfully');
@@ -85,6 +113,7 @@ export const ReviewManager = () => {
   };
 
   const handleEdit = (review: Review) => {
+    console.log('Editing review with ID:', review.id, 'and data:', review); // Log review data on edit
     setEditingReview(review);
     setFormData({
       name: review.name,
@@ -178,6 +207,7 @@ export const ReviewManager = () => {
                 <div className="space-y-2">
                   <Label htmlFor="rating">Rating</Label>
                   <Select 
+                    key={editingReview?.id || 'new-rating'} // Add key to force re-render on edit
                     value={formData.rating.toString()} 
                     onValueChange={(value) => setFormData({ ...formData, rating: parseInt(value) })}
                   >
@@ -202,6 +232,7 @@ export const ReviewManager = () => {
                 <div className="space-y-2">
                   <Label htmlFor="source">Source</Label>
                   <Select 
+                    key={editingReview?.id || 'new-source'} // Add key to force re-render on edit
                     value={formData.source} 
                     onValueChange={(value) => setFormData({ ...formData, source: value })}
                   >
@@ -231,59 +262,67 @@ export const ReviewManager = () => {
         </Dialog>
       </div>
 
-      <div className="rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Rating</TableHead>
-              <TableHead>Review</TableHead>
-              <TableHead>Source</TableHead>
-              <TableHead>Date</TableHead>
-              <TableHead>Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {reviews.map((review) => (
-              <TableRow key={review.id}>
-                <TableCell className="font-medium">{review.name}</TableCell>
-                <TableCell>
-                  <div className="flex items-center space-x-1">
-                    {renderStars(review.rating)}
-                  </div>
-                </TableCell>
-                <TableCell className="max-w-xs">
-                  <div className="truncate" title={review.text}>
-                    {review.text}
-                  </div>
-                </TableCell>
-                <TableCell className="capitalize">{review.source}</TableCell>
-                <TableCell>
-                  {new Date(review.created_at).toLocaleDateString()}
-                </TableCell>
-                <TableCell>
-                  <div className="flex items-center space-x-2">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => handleEdit(review)}
-                    >
-                      <Edit className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="destructive"
-                      onClick={() => handleDelete(review.id)}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </TableCell>
+      {fetchingReviews ? (
+        <div className="flex justify-center items-center h-64">
+          <Loader loading={true} size={25} />
+        </div>
+      ) : reviews.length === 0 ? (
+        <p className="mt-8 text-center text-muted-foreground">No reviews found.</p>
+      ) : (
+        <div className="rounded-md border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Name</TableHead>
+                <TableHead>Rating</TableHead>
+                <TableHead>Review</TableHead>
+                <TableHead>Source</TableHead>
+                <TableHead>Date</TableHead>
+                <TableHead>Actions</TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
+            </TableHeader>
+            <TableBody>
+              {reviews.map((review) => (
+                <TableRow key={review.id}>
+                  <TableCell className="font-medium">{review.name}</TableCell>
+                  <TableCell>
+                    <div className="flex items-center space-x-1">
+                      {renderStars(review.rating)}
+                    </div>
+                  </TableCell>
+                  <TableCell className="max-w-xs">
+                    <div className="truncate" title={review.text}>
+                      {review.text}
+                    </div>
+                  </TableCell>
+                  <TableCell className="capitalize">{review.source}</TableCell>
+                  <TableCell>
+                    {new Date(review.created_at).toLocaleDateString()}
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center space-x-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleEdit(review)}
+                      >
+                        <Edit className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        onClick={() => handleDelete(review.id)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      )}
     </div>
   );
 };

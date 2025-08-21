@@ -42,7 +42,6 @@ export const Hero = () => {
         </p>
         <div className="mt-8 flex flex-wrap gap-4">
           <a href="/properties"><Button variant="hero" size="lg">View Properties</Button></a>
-          <a href="/review"><Button variant="secondary" size="lg">Leave a Review</Button></a>
         </div>
       </main>
     </header>

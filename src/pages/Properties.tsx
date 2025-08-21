@@ -4,35 +4,43 @@ import { SEO } from "@/components/SEO";
 import PropertyCard, { Property } from "@/components/site/PropertyCard";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import p1 from "@/assets/property-1.jpg";
-import p2 from "@/assets/property-2.jpg";
-import p3 from "@/assets/property-3.jpg";
-
-const fallback: Property[] = [
-  { id: "penthouse-dubai-marina", title: "Marina View Penthouse", price: "$3.2M", location: "Dubai Marina", image: p1, type: "Penthouse" },
-  { id: "palm-villa-east", title: "Palm Exclusive Villa", price: "$6.8M", location: "Palm Jumeirah", image: p2, type: "Villa" },
-  { id: "downtown-skyline", title: "Downtown Signature Apt.", price: "$1.4M", location: "Downtown Dubai", image: p3, type: "Apartment" },
-];
+import { Loader } from "@/components/ui/Loader"; // Import Loader
 
 const Properties = () => {
-  const [items, setItems] = useState<Property[]>(fallback);
+  const [items, setItems] = useState<Property[]>([]);
+  const [loading, setLoading] = useState(true); // Add loading state
 
   useEffect(() => {
     const load = async () => {
-      const { data, error } = await (supabase as any)
-        .from("properties")
-        .select("id, slug, title, price, location, type, image_url")
-        .order("created_at", { ascending: false });
-      if (error || !data || data.length === 0) return;
-      const mapped: Property[] = data.map((d: any) => ({
-        id: d.slug || d.id,
-        title: d.title,
-        price: d.price,
-        location: d.location || "Dubai",
-        image: d.image_url || "/placeholder.svg",
-        type: d.type || "Property",
-      }));
-      setItems(mapped);
+      setLoading(true); // Set loading to true
+      try {
+        const { data, error } = await (supabase as any)
+          .from("properties")
+          .select("id, slug, title, price, location, type, image_url")
+          .order("created_at", { ascending: false });
+        
+        if (error) {
+          console.error('Error fetching properties:', error);
+          setItems([]);
+        } else if (!data || data.length === 0) {
+          setItems([]);
+        } else {
+          const mapped: Property[] = data.map((d: any) => ({
+            id: d.slug || d.id,
+            title: d.title,
+            price: d.price,
+            location: d.location || "Dubai",
+            image: d.image_url || "/placeholder.svg",
+            type: d.type || "Property",
+          }));
+          setItems(mapped);
+        }
+      } catch (error) {
+        console.error('Error in load function:', error);
+        setItems([]); // Ensure items are cleared on unexpected errors
+      } finally {
+        setLoading(false); // Set loading to false in finally block
+      }
     };
     load();
   }, []);
@@ -45,11 +53,19 @@ const Properties = () => {
         <h1 className="font-playfair text-3xl">Property Listings</h1>
 
         {/* Results */}
-        <section className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {items.map((p) => (
-            <PropertyCard key={p.id} property={p} />
-          ))}
-        </section>
+        {loading ? (
+          <div className="flex justify-center items-center h-64">
+            <Loader loading={true} size={25} />
+          </div>
+        ) : items.length === 0 ? (
+          <p className="mt-8 text-center text-muted-foreground">No properties found.</p>
+        ) : (
+          <section className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {items.map((p) => (
+              <PropertyCard key={p.id} property={p} />
+            ))}
+          </section>
+        )}
       </main>
       <Footer />
     </div>

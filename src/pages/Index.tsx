@@ -6,25 +6,20 @@ import Navbar from "@/components/site/Navbar";
 import Footer from "@/components/site/Footer";
 import WhatsAppFloating, { MobileQuickActions } from "@/components/site/QuickActions";
 import { Property } from "@/components/site/PropertyCard";
-import p1 from "@/assets/property-1.jpg";
-import p2 from "@/assets/property-2.jpg";
-import p3 from "@/assets/property-3.jpg";
 import { Button } from "@/components/ui/button";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-
-const featured: Property[] = [
-  { id: "penthouse-dubai-marina", title: "Penthouse – Dubai Marina", price: "$3.2M", location: "Dubai Marina", image: p1, type: "Penthouse" },
-  { id: "palm-villa-east", title: "Palm Jumeirah Villa", price: "$6.8M", location: "Palm Jumeirah", image: p2, type: "Villa" },
-  { id: "downtown-skyline", title: "Downtown Signature Apt.", price: "$1.4M", location: "Downtown Dubai", image: p3, type: "Apartment" },
-];
 
 const Index = () => {
   return (
     <div className="min-h-screen bg-background text-foreground">
+      {/* Floating Review Button */}
+      <a href="/review" aria-label="Leave a Review" className="fixed bottom-6 left-6 z-40">
+        <Button variant="hero" size="lg">Leave a Review</Button>
+      </a>
       <Navbar />
       <Hero />
       <Stats />
-      <FeaturedCarousel items={featured} />
+      <FeaturedCarousel />
       <TestimonialsCarousel />
 
       {/* Dubai Map Section */}
@@ -60,13 +55,7 @@ const Index = () => {
         </Accordion>
       </section>
 
-      {/* Floating Review Button */}
-      <a href="/review" aria-label="Leave a Review" className="fixed bottom-6 left-6 z-40">
-        <Button variant="hero" size="lg">Leave a Review</Button>
-      </a>
-
       <WhatsAppFloating />
-      <MobileQuickActions />
       <Footer />
     </div>
   );

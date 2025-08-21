@@ -11,11 +11,12 @@ const Contact = () => (
       <h1 className="font-playfair text-3xl">Contact</h1>
 
       <section className="mt-6 grid grid-cols-1 gap-8 md:grid-cols-2">
-        <form className="space-y-4">
-          <input required placeholder="Name" className="w-full rounded-md border border-border bg-background px-3 py-2" />
-          <input required type="email" placeholder="Email" className="w-full rounded-md border border-border bg-background px-3 py-2" />
-          <input placeholder="Phone" className="w-full rounded-md border border-border bg-background px-3 py-2" />
-          <textarea required placeholder="Message" className="h-32 w-full rounded-md border border-border bg-background px-3 py-2" />
+        <form name="contact" method="POST" data-netlify="true" className="space-y-4">
+          <input type="hidden" name="form-name" value="contact" />
+          <input name="name" required placeholder="Name" className="w-full rounded-md border border-border bg-background px-3 py-2" />
+          <input name="email" required type="email" placeholder="Email" className="w-full rounded-md border border-border bg-background px-3 py-2" />
+          <input name="phone" placeholder="Phone" className="w-full rounded-md border border-border bg-background px-3 py-2" />
+          <textarea name="message" required placeholder="Message" className="h-32 w-full rounded-md border border-border bg-background px-3 py-2" />
           <Button variant="hero" type="submit">Send Message</Button>
         </form>
         <div>

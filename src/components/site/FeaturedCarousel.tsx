@@ -2,10 +2,12 @@ import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious
 import PropertyCard, { Property } from "./PropertyCard";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { Loader } from "@/components/ui/Loader"; // Import Loader
 
-export const FeaturedCarousel = ({ items }: { items?: Property[] }) => {
+export const FeaturedCarousel = () => {
   const [api, setApi] = useState<CarouselApi | null>(null);
   const [fetched, setFetched] = useState<Property[] | null>(null);
+  const [loading, setLoading] = useState(true); // Add loading state
 
   // Autoplay every 4s
   useEffect(() => {
@@ -19,29 +21,43 @@ export const FeaturedCarousel = ({ items }: { items?: Property[] }) => {
   // Fetch featured from Supabase
   useEffect(() => {
     const load = async () => {
-      const { data, error } = await (supabase as any)
-        .from("properties")
-        .select("slug, title, price, location, type, image_url, featured")
-        .eq("featured", true)
-        .order("updated_at", { ascending: false })
-        .limit(9);
-      if (!error && data && data.length > 0) {
-        setFetched(
-          data.map((d: any) => ({
-            id: d.slug,
-            title: d.title,
-            price: d.price,
-            location: d.location || "Dubai",
-            image: d.image_url || "/placeholder.svg",
-            type: d.type || "Property",
-          }))
-        );
+      setLoading(true); // Set loading to true
+      try {
+        const { data, error } = await (supabase as any)
+          .from("properties")
+          .select("slug, title, price, location, type, image_url, featured")
+          .eq("featured", true)
+          .order("updated_at", { ascending: false })
+          .limit(9);
+        
+        if (error) {
+          console.error('Error fetching featured properties:', error);
+          setFetched([]);
+        } else if (!data || data.length === 0) {
+          setFetched([]);
+        } else {
+          setFetched(
+            data.map((d: any) => ({
+              id: d.slug,
+              title: d.title,
+              price: d.price,
+              location: d.location || "Dubai",
+              image: d.image_url || "/placeholder.svg",
+              type: d.type || "Property",
+            }))
+          );
+        }
+      } catch (error) {
+        console.error('Error in load function:', error);
+        setFetched([]); // Ensure items are cleared on unexpected errors
+      } finally {
+        setLoading(false); // Set loading to false in finally block
       }
     };
     load();
   }, []);
 
-  const toRender = useMemo(() => fetched || items || [], [fetched, items]);
+  const toRender = useMemo(() => fetched || [], [fetched]);
 
   return (
     <section className="mx-auto max-w-6xl px-6 py-16">
